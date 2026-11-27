@@ -175,7 +175,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsAdmin(false);
   };
 
-  const canGenerate = profile ? (isAdmin || (profile.is_active && profile.current_usage < profile.monthly_limit)) : false;
+  // 월간 사용 횟수 제한 없음: 승인된(활성) 계정이면 항상 생성 가능
+  const canGenerate = profile ? (isAdmin || profile.is_active) : false;
 
   return (
     <AuthContext.Provider

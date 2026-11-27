@@ -59,16 +59,6 @@ const Index = () => {
       return;
     }
 
-    // Admins bypass usage limit check
-    if (!isAdmin && !canGenerate) {
-      toast({
-        title: '이용 횟수 초과',
-        description: '이번 달 이용 횟수를 초과했습니다. 관리자에게 문의하세요.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
     if (photos.length === 0) {
       toast({
         title: '사진을 선택해주세요',
@@ -98,7 +88,6 @@ const Index = () => {
 
   // Show inactive notice (not for admins)
   const showInactiveNotice = user && profile && !profile.is_active && !isAdmin;
-  const showLimitReached = user && profile && profile.is_active && !canGenerate && !isAdmin;
 
   return (
     <div className="min-h-screen bg-background">
@@ -118,16 +107,6 @@ const Index = () => {
             <Lock className="h-4 w-4 text-amber-600" />
             <AlertDescription className="text-amber-700 dark:text-amber-400">
               계정이 아직 승인되지 않았습니다. 관리자 승인 후 서비스를 이용할 수 있습니다.
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {/* 사용량 초과 안내 */}
-        {showLimitReached && (
-          <Alert className="border-red-500/50 bg-red-50 dark:bg-red-950/20">
-            <AlertCircle className="h-4 w-4 text-red-600" />
-            <AlertDescription className="text-red-700 dark:text-red-400">
-              이번 달 이용 횟수({profile.monthly_limit}회)를 모두 사용했습니다. 관리자에게 문의하세요.
             </AlertDescription>
           </Alert>
         )}

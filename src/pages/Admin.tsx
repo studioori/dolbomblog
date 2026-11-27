@@ -17,7 +17,6 @@ import { Loader2, Users, Edit, Building2, MapPin, AlertCircle, Plus, ImagePlus, 
 import { format, formatDistanceToNow } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
 import AdminHeader from '@/components/admin/AdminHeader';
 import StatsWidgets from '@/components/admin/StatsWidgets';
 import GlobalActivityFeed from '@/components/admin/GlobalActivityFeed';
@@ -50,10 +49,10 @@ interface Stats {
 }
 
 // Plan tier default values
-const PLAN_DEFAULTS: Record<string, { monthlyLimit: number; maxImageCount: number }> = {
-  trial: { monthlyLimit: 15, maxImageCount: 5 },
-  basic: { monthlyLimit: 15, maxImageCount: 5 },
-  premium: { monthlyLimit: 30, maxImageCount: 10 },
+const PLAN_DEFAULTS: Record<string, { maxImageCount: number }> = {
+  trial: { maxImageCount: 5 },
+  basic: { maxImageCount: 5 },
+  premium: { maxImageCount: 10 },
 };
 
 const Admin = () => {
@@ -81,7 +80,6 @@ const Admin = () => {
   // Edit form state
   const [editCenterName, setEditCenterName] = useState('');
   const [editRegion, setEditRegion] = useState('');
-  const [editMonthlyLimit, setEditMonthlyLimit] = useState(10);
   const [editIsActive, setEditIsActive] = useState(false);
   const [editPlanTier, setEditPlanTier] = useState('trial');
   const [editMaxImageCount, setEditMaxImageCount] = useState(5);
@@ -99,7 +97,6 @@ const Admin = () => {
   const [isPasswordUpdating, setIsPasswordUpdating] = useState(false);
   
   // Original values for limit reduction warning
-  const [originalMonthlyLimit, setOriginalMonthlyLimit] = useState(0);
   const [originalMaxImageCount, setOriginalMaxImageCount] = useState(0);
   
   // Limit reduction confirmation modal
@@ -233,7 +230,6 @@ const Admin = () => {
     setSelectedProfile(profile);
     setEditCenterName(profile.center_name);
     setEditRegion(profile.region || '');
-    setEditMonthlyLimit(profile.monthly_limit);
     setEditIsActive(profile.is_active);
     setEditPlanTier(profile.plan_tier);
     setEditMaxImageCount(profile.max_image_count || 5);
@@ -250,7 +246,6 @@ const Admin = () => {
     setIsPasswordUpdating(false);
     
     // Store original values for limit reduction warning
-    setOriginalMonthlyLimit(profile.monthly_limit);
     setOriginalMaxImageCount(profile.max_image_count || 5);
 
     // Check if this user has admin role
@@ -269,13 +264,12 @@ const Admin = () => {
     setEditPlanTier(newPlanTier);
     const defaults = PLAN_DEFAULTS[newPlanTier];
     if (defaults) {
-      setEditMonthlyLimit(defaults.monthlyLimit);
       setEditMaxImageCount(defaults.maxImageCount);
     }
   };
 
   // Check if there are any limit reductions
-  const hasLimitReduction = editMonthlyLimit < originalMonthlyLimit || editMaxImageCount < originalMaxImageCount;
+  const hasLimitReduction = editMaxImageCount < originalMaxImageCount;
 
   // Attempt to save - may show confirmation modal first
   const handleSaveClick = () => {
@@ -315,7 +309,6 @@ const Admin = () => {
         .update({
           center_name: editCenterName,
           region: editRegion,
-          monthly_limit: editMonthlyLimit,
           is_active: editIsActive,
           plan_tier: editPlanTier,
           max_image_count: editMaxImageCount,
@@ -717,7 +710,7 @@ const Admin = () => {
                       <TableRow className="bg-muted/30 hover:bg-muted/30">
                         <TableHead className="text-muted-foreground font-semibold">센터명</TableHead>
                         <TableHead className="text-muted-foreground font-semibold">지역</TableHead>
-                        <TableHead className="text-muted-foreground font-semibold">사용률</TableHead>
+                        <TableHead className="text-muted-foreground font-semibold">이번 달 사용</TableHead>
                         <TableHead className="text-muted-foreground font-semibold">최근 접속</TableHead>
                         <TableHead className="text-muted-foreground font-semibold">누적 생성</TableHead>
                         <TableHead className="text-muted-foreground font-semibold">상태</TableHead>
@@ -736,15 +729,6 @@ const Admin = () => {
                         </TableRow>
                       ) : (
                         profiles.map((profile) => {
-                          const utilization = profile.monthly_limit > 0 
-                            ? Math.round((profile.current_usage / profile.monthly_limit) * 100) 
-                            : 0;
-                          const utilizationColor = utilization >= 100 
-                            ? 'bg-destructive' 
-                            : utilization >= 70 
-                            ? 'bg-emerald-500' 
-                            : 'bg-muted-foreground/30';
-                          
                           return (
                             <TableRow 
                               key={profile.id} 
@@ -771,21 +755,9 @@ const Admin = () => {
                                 )}
                               </TableCell>
                               <TableCell>
-                                <div className="space-y-1">
-                                  <div className="flex items-center gap-2">
-                                    <Progress value={utilization} className={`w-16 h-2 [&>div]:${utilizationColor}`} />
-                                    <span className={`text-sm font-medium ${
-                                      utilization >= 100 ? 'text-destructive' 
-                                      : utilization >= 70 ? 'text-emerald-600 dark:text-emerald-400' 
-                                      : 'text-muted-foreground'
-                                    }`}>
-                                      {utilization}%
-                                    </span>
-                                  </div>
-                                  <p className="text-xs text-muted-foreground">
-                                    ({profile.current_usage}/{profile.monthly_limit})
-                                  </p>
-                                </div>
+                                <span className="text-sm font-medium text-foreground/80">
+                                  {profile.current_usage}회
+                                </span>
                               </TableCell>
                               <TableCell>
                                 {profile.lastActive ? (
@@ -1020,25 +992,6 @@ const Admin = () => {
                   <SelectItem value="premium">Premium</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="edit-limit">월간 한도</Label>
-              <Input
-                id="edit-limit"
-                type="number"
-                value={editMonthlyLimit}
-                onChange={(e) => setEditMonthlyLimit(parseInt(e.target.value) || 0)}
-                min={0}
-              />
-              <p className="text-xs text-muted-foreground">
-                현재 사용량: {selectedProfile?.current_usage}회
-              </p>
-              {editMonthlyLimit < originalMonthlyLimit && (
-                <p className="text-sm text-destructive">
-                  ⚠️ 월간 한도가 {originalMonthlyLimit}회→{editMonthlyLimit}회로 줄어듭니다.
-                </p>
-              )}
             </div>
 
             <div className="space-y-2">
@@ -1310,12 +1263,7 @@ const Admin = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>한도 축소 확인</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
-              <span className="block">월간 한도가 줄어듭니다. 계속 저장하시겠습니까?</span>
-              {editMonthlyLimit < originalMonthlyLimit && (
-                <span className="block text-destructive">
-                  • 월간 한도: {originalMonthlyLimit}회 → {editMonthlyLimit}회
-                </span>
-              )}
+              <span className="block">이미지 업로드 수가 줄어듭니다. 계속 저장하시겠습니까?</span>
               {editMaxImageCount < originalMaxImageCount && (
                 <span className="block text-destructive">
                   • 이미지 업로드 수: {originalMaxImageCount}개 → {editMaxImageCount}개
